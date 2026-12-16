@@ -1,0 +1,8 @@
+pandas
+requests
+pdfplumber
+pydantic
+statsmodels
+streamlit
+pydeck
+pytest
