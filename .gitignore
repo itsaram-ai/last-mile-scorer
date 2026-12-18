@@ -1,7 +1,9 @@
 .venv/
 data/raw/
 data/clean/
+data/cache/
 *.db
 .env
 __pycache__/
+
 

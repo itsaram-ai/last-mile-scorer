@@ -1,4 +1,45 @@
-Why venv? I used virtual environment to make the environment separate from the global one, and for this project i will use that venv. it has its own Python and its own installed libraries, so two projects can use different pandas versions without clashing, and deleting it can't break your system Python.
+# Decisions
 
-Why raw data stays out of git? Because following the standards we do not share the raw data, cause it might not be open to public and some are licensed so we are not allowed to share it. raw data is big and can be downloaded again, and git is for code, not data.
+## M0: Setup
 
+**Why a virtual environment?** It has its own Python and its own installed libraries, so two projects can use different pandas versions without clashing, and deleting it can't break my system Python.
+
+**Why raw data stays out of git:** raw data is big and can be downloaded again, and git is for code, not data. Some sources are also licensed (the VOA list is under a restricted licence), so they must not be shared publicly.
+
+## M1: Database
+
+**SQLite** because it's real SQL in one file with nothing to install. The SQL transfers to Postgres or a cloud warehouse later.
+
+**Three tables:** `sites` (VOA warehouses), `documents` (agent reports and articles), `deals` (lettings and sales found in documents).
+- `deals.document_id` is required: every deal must come from a source I can point to.
+- `deals.site_id` can be empty: many deals mention places I can't match to a VOA property, and I still want them.
+- `deals.source_quote` stores the sentence each deal came from, so any number can be checked by eye.
+
+**Units:** all areas in m² and rents in £ per m² per year. London agents quote £ per sq ft, so I convert on the way in (1 m² = 10.764 sq ft) and show psf only in outputs. One unit per column avoids mixed-unit bugs.
+
+**Constraints** (CHECK, UNIQUE, foreign keys, STRICT tables) reject bad data at the door, e.g. a 40% yield or a letting with no rent. I tested six deliberate bad inserts and all were rejected. Lesson: a CHECK passes when the value is NULL, so the date check uses `IS` rather than `=`.
+
+## M2: Loading London warehouses
+
+**Source:** VOA 2026 summary valuations file (baseline, epoch 0005). Chosen over the list entries file because it includes floor area. The file is `*`-separated, has no header and mixes record types; I read only the `01` (property summary) lines, one line at a time.
+
+**Filters** (1,991,470 records → 14,000 sites):
+- London only: the 33 council codes 5030–5990 → 300,165
+- Industrial descriptions: warehouse, workshop, factory, distribution, store, storage depot
+- Excluded retail warehouses, superstores and vehicle repair workshops. They matched my keywords by accident ("SUPERSTORE AND PREMISES" contains "STORE AND PREMISES") but aren't logistics.
+- Area in m² (GIA/GEA/NIA) and at least 200 m², because smaller units are too small for last-mile use
+- 321 duplicate UARNs dropped (kept the first). Known limitation.
+
+**Loading** uses an upsert on `voa_ref`, so rerunning never creates duplicates. Changing a filter needs a rebuild, because an upsert never deletes rows.
+
+**Geocoding** with postcodes.io: distinct postcodes only (4,246 for 14,000 sites), bulk requests of 100, every answer cached in `data/cache/postcodes.json` so a rerun costs nothing, and retries with back-off.
+- First pass: 95.5% of sites got coordinates. 321 postcodes weren't recognised because they've been retired since VOA recorded them (e.g. BR2 9PZ, retired January 2025).
+- Second pass: looked those up in postcodes.io's retired-postcodes data, which keeps their old location → **13,903 of 14,000 sites (99.3%)** have coordinates.
+- 41 postcodes (97 sites) can't be located. Most end in "ZZ", which councils use as placeholders for properties with no real postcode. Accepted as a known gap.
+- The cache stores three states per postcode: found, not yet checked, and checked but unknown. That way nothing is ever asked twice.
+
+**Data checks** (`src/checks.py`) flag values that are possible but suspicious, as opposed to the CHECK constraints, which block impossible ones. Results on 14,000 sites:
+- 1 site had a postcode outside London (a Barking property with a Norfolk postcode, a VOA data error). The geocoder now blanks out any coordinates outside a box around Greater London, so the fix is reapplied on every rebuild.
+- 14 sites (0.1%) have rateable value per m² below £10 or above £500, mostly part-floor units. Kept, but treated as outliers.
+- 26 sites (0.2%) share an address and size with another record. Kept; a known limitation.
+- Median rateable value is £131/m² (about £12 psf). That's below current market rents, because rateable values are set at a fixed past valuation date.
