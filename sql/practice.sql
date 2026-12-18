@@ -84,7 +84,7 @@ SELECT borough, address, floor_area_sqm,
 FROM sites
 ORDER BY borough, size_rank_in_borough;
 
--- Q9: Rank sites by size within each borough. use ROW_NUMBER() instead of RANK(). Then look up what the difference is when two sites are the same size.  [window function: ROW_NUMBER() OVER PARTITION BY] 
+-- Q9a: Rank sites by size within each borough. use ROW_NUMBER() instead of RANK(). Then look up what the difference is when two sites are the same size.  [window function: ROW_NUMBER() OVER PARTITION BY] 
 SELECT borough, address, floor_area_sqm,
        ROW_NUMBER() OVER (PARTITION BY borough            -- restart the numbering for each borough
                           ORDER BY floor_area_sqm DESC)   -- biggest = number 1
