@@ -34,7 +34,7 @@
 
 **Geocoding** with postcodes.io: distinct postcodes only (4,246 for 14,000 sites), bulk requests of 100, every answer cached in `data/cache/postcodes.json` so a rerun costs nothing, and retries with back-off.
 - First pass: 95.5% of sites got coordinates. 321 postcodes weren't recognised because they've been retired since VOA recorded them (e.g. BR2 9PZ, retired January 2025).
-- Second pass: looked those up in postcodes.io's retired-postcodes data, which keeps their old location → **13,903 of 14,000 sites (99.3%)** have coordinates.
+- Second pass: looked those up in postcodes.io's retired-postcodes data, which keeps their old location → 13,903 sites. After blanking one site with a Norfolk postcode, the final figure is **13,902 of 14,000 (99.3%)**.
 - 41 postcodes (97 sites) can't be located. Most end in "ZZ", which councils use as placeholders for properties with no real postcode. Accepted as a known gap.
 - The cache stores three states per postcode: found, not yet checked, and checked but unknown. That way nothing is ever asked twice.
 
@@ -43,3 +43,10 @@
 - 14 sites (0.1%) have rateable value per m² below £10 or above £500, mostly part-floor units. Kept, but treated as outliers.
 - 26 sites (0.2%) share an address and size with another record. Kept; a known limitation.
 - Median rateable value is £131/m² (about £12 psf). That's below current market rents, because rateable values are set at a fixed past valuation date.
+
+## M3: Extracting deals
+
+**Documents:** 5 public PDFs that name individual London deals: two sales brochures, a CBRE appraisal, an agent databook and a news article. Most quarterly market reports only give averages, so I used documents with comparable-deal tables instead.
+- Known limitation: most rents are from 2017, with a few from 2024, so any rent analysis must account for the deal's year.
+- Only completed deals count. Asking rents and "under offer" deals are excluded.
+- The PDFs belong to their publishers, so they stay in `data/raw/` and out of git.
