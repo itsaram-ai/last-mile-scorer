@@ -58,4 +58,20 @@
 - If a document's own sq ft and sq m disagree by more than 5%, the deal is kept but flagged for a person to check.
 - Claude gets no tools, so hidden instructions in a document can't make it do anything.
 
-**Accuracy test:** I label the correct deals on chosen pages by hand before seeing Claude's answers for them, then compare the two.
+**Accuracy test:** a gold set of 28 correct deals from 4 pages (`data/gold/gold_deals.csv`), fixed before the extraction was run on those documents. `evaluate.py` compares the two.
+- Known limitation: the gold set was labelled by an AI (Claude) from the PDF pages, not by a person. The extractor is also Claude, so both could make the same mistake.
+- Greater London only, so Watford, Poyle and similar places are left out.
+- Sales of land or development sites are left out, including VDC Distribution Centre in Wembley, which CBRE lists under "Land Values".
+- Numbers are copied as the document gives them, even when they look wrong (455 Sunleigh Road).
+
+**Result:** Claude found all 28 gold deals with no extras, and every scored field was right (status, size, rent, price, yield, month).
+- 28 deals is a small test, mostly clean tables in one CBRE report. It shows the method works on documents like these, not that it is always right.
+- Two Glenny lettings were refused because the document gives no rent.
+
+**Loading:** 38 completed deals became 37 (25 lettings, 12 sales) after merging one duplicate.
+- Trafalgar Trading Estate is in two documents, at £27.4m and £27.45m. Two records are merged if the addresses are similar and size, rent and price are within 2%. The first is kept and its empty fields are filled from the second.
+- Different months mean different deals. Unit 2 Origin was let in Nov 2017 at £15.00 per sq ft and again in June 2024 at £32.25, so both are kept.
+- For sales, the rent current tenants pay is not stored, because it isn't a new market rent.
+- 455 Sunleigh Road is stored with no size, because the document's two sizes disagree and I can't tell which is right.
+- To check: CBRE gives Unit 2 Origin and Unit 2 Metropolitan Park the same size (36,015 sq ft) and month. One may be a copying error in the report. Both are kept.
+- Two Glenny sales have no month, so they can't be used in anything that depends on the date.

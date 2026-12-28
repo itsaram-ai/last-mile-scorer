@@ -22,7 +22,7 @@ CREATE TABLE documents (
     document_id    INTEGER PRIMARY KEY,
     source         TEXT NOT NULL,                         -- publisher, e.g. 'Savills'
     title          TEXT NOT NULL,
-    doc_type       TEXT NOT NULL CHECK (doc_type IN ('market_report', 'news')),
+    doc_type       TEXT NOT NULL CHECK (doc_type IN ('market_report', 'news', 'brochure', 'appraisal')),
     url            TEXT,
     file_path      TEXT NOT NULL UNIQUE,                  -- same file can't be added twice
     published_date TEXT CHECK (published_date IS NULL OR date(published_date) IS published_date),  -- 'YYYY-MM-DD' only
