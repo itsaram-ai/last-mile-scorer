@@ -15,8 +15,9 @@ def haversine_km(lat1, lon1, lat2, lon2):
     lat1, lon1, lat2, lon2 = np.radians(lat1), np.radians(lon1), np.radians(lat2), np.radians(lon2)
     dlat = lat2 - lat1
     dlon = lon2 - lon1
-    # TODO 1 (2 lines): work out `a` with the haversine formula, then return the distance in km.
-    raise NotImplementedError("TODO 1: write the haversine formula")
+    # The haversine formula: `a` measures how far apart the points are on the curved surface.
+    a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(a))
 
 
 def run_tests():

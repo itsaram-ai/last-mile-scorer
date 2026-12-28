@@ -83,3 +83,9 @@
 - The census uses 2021 postcodes and the map file uses today's, so a very small share of people (under 0.1%) has no position and is left out.
 - Postcodes up to about 20 km outside London are kept, because a warehouse on the edge also serves people outside London.
 - Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.
+
+**Location features:** residents within 5, 10 and 20 km of each warehouse, plus the distance to Charing Cross.
+- Distances are straight lines (haversine formula). They ignore roads, traffic and the Thames, so they overstate how many people a van can really reach.
+- Warehouses that share a postcode share the same position, so each of the 4,178 different locations is only calculated once.
+- Check: the City and inner boroughs have the most people within 10 km, and Havering, Bexley and Hillingdon are near the bottom, as expected.
+- Population alone favours central London, where space is small and expensive. The score in M5 has to balance that.
