@@ -131,3 +131,14 @@
 - The price is the median within 1 km, not the building's own value. My first version used the building's own value, and wartime deep shelters came out near the top: they are cheap because vans can't use them.
 - Sites in basements, underground or on upper floors are left out (370 sites), found by words in the address. Some that don't say so will be missed.
 - The score doesn't know about road access, loading doors, building condition or whether a site is available. It is a shortlist to check, not a buying decision.
+
+## M6: Dashboard
+
+**What it is:** a Streamlit page (`app.py`) with a map of the scored warehouses, a table of the best 20, and the real deals near a chosen warehouse. Filters: borough, size and score.
+- The page only reads results from the database. The scripts do the calculations, so the page is quick and always shows the saved numbers.
+- The nearby-deals search is one SQL query. SQLite has no distance function, so the page gives it mine from `src/geo.py`, and SQL can then use it like a built-in one.
+- Darker blue means a better score, in four fixed bands. The bands don't change when the filters change, so a colour always means the same thing.
+- If no deals are close, the page says so instead of showing an empty table. With only 37 deals this happens often, especially in south and east London.
+- Limits are shown on the page: the weights are a judgement, most deals are from 2017, and VOA values aren't today's rents.
+
+**It stays on my computer.** The VOA list has a restricted licence, so I don't publish the page, and any screenshot I share must not show the warehouse table or addresses.
