@@ -12,6 +12,7 @@ const WHOLE_CITY = [[51.31, -0.48], [51.69, 0.30]];
 const NEARBY_KM = 5;                 // how far we look for deals around a place
 const PAGE = 25;                     // rows added to the list at a time
 const STREETS_FROM_ZOOM = 13;        // closer than this we show OpenStreetMap's street map
+const NAMES_FROM_ZOOM = 10;         // further out than this, borough names would hide the dots
 const SAVED_KEY = "last-mile-saved";
 
 const element = (id) => document.getElementById(id);
@@ -102,7 +103,7 @@ function drawBase(base) {
 // Shows the borough names that fit at this zoom without touching each other, the largest boroughs first.
 function placeNames() {
   nameLayer.clearLayers();
-  if (map.getZoom() >= STREETS_FROM_ZOOM) return;
+  if (map.getZoom() < NAMES_FROM_ZOOM || map.getZoom() >= STREETS_FROM_ZOOM) return;
   const taken = [];
   const area = ({ bounds }) => (bounds.getNorth() - bounds.getSouth()) * (bounds.getEast() - bounds.getWest());
   for (const { name, marker } of [...names].sort((a, b) => area(b) - area(a))) {
