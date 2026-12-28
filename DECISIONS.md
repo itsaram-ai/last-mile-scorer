@@ -115,3 +115,19 @@
 - Values are put on a log scale, so results read as percentages and a few very high values don't dominate.
 - Warehouses below £10 or above £500 per m² are left out as outliers (the same limits as the M2 checks).
 - Warehouses in one postcode are treated as a group when working out how certain the results are, because they share a position and are often valued together.
+
+**Regression results** (13,888 warehouses in 4,198 postcodes, with size and building type held the same):
+- 100,000 more people within 10 km goes with a 1.3% higher rent estimate per m² (95% range 1.1% to 1.5%). Each extra km from the centre goes with 1.8% less (1.5% to 2.0%).
+- So location matters, but it doesn't explain much. Size and type alone explain 11.6% of the differences, and adding people nearby brings that to 16.6%. Things I don't measure, such as age, condition and road access, probably matter a lot.
+- This shows that the two go together, not that more people cause higher rents.
+- Check against real lettings: the 2017 rents are close to the VOA values nearby (median 1.06 times), but the four 2024 rents are about 2.5 times higher. So I use rateable value to compare places, never as today's rent.
+
+**The score** (`src/score_sites.py`): 0 to 100 for each warehouse, made of three parts.
+- People within 10 km, 60%: reaching many homes quickly is the point of last-mile.
+- Price of the area, 25%: cheaper areas score higher. This balances the people part, which would otherwise only pick central London.
+- Size, 15%: from 0 at 200 m² to 1 at 5,000 m², because very small units can't handle many parcels.
+- The weights are my judgement, not something the data proved. The script tries other weights to show how much the top 100 changes.
+- People and price are turned into positions in the list (percentiles), so a few extreme values can't dominate.
+- The price is the median within 1 km, not the building's own value. My first version used the building's own value, and wartime deep shelters came out near the top: they are cheap because vans can't use them.
+- Sites in basements, underground or on upper floors are left out (370 sites), found by words in the address. Some that don't say so will be missed.
+- The score doesn't know about road access, loading doors, building condition or whether a site is available. It is a shortlist to check, not a buying decision.
