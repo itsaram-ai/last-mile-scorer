@@ -156,3 +156,30 @@
 **Tests:** 20 small checks with pytest, on the parts where a mistake would be easy to miss: distance, address cleaning, unit conversion, duplicate deals, the database rules, and the direction of the score (more people nearby must score higher, a more expensive area lower).
 - They use made-up data, so they run in seconds and need no downloads.
 - They check that the code does what I meant. They don't check that the score is a good idea.
+
+## M8: Public version with open data
+
+**The problem:** I want this project to be open source, with a map anyone can open. But the VOA list may only be used for business rates purposes, so I can't publish it or a map made from it.
+
+**The choice:** keep the private version as it is, and add a second version next to it that uses only open data. I didn't want to delete anything, or wait for permission.
+- The two versions have separate databases: `data/scorer.db` (private) and `data/open.db` (open). The public scripts never open the private one.
+- Tests check this: the published files may only have the columns I expect, the public scripts may not mention the private files, and no database or raw data may be in git.
+- Distances, population and scoring use the same functions in both versions, so they can't drift apart.
+
+**Warehouses:** OpenStreetMap buildings, downloaded through Overture Maps because it is free, needs no account and has the whole of London in one place. The licence (ODbL) allows publishing if I credit OpenStreetMap and share the data under the same licence.
+- I keep buildings of 200 m² or more that are mapped as a warehouse or industrial (3,487), plus buildings of no stated type that stand on industrial land (5,792). Without the second group, most industrial estates would be nearly empty. The map says which is which.
+- 346 buildings are left out because of their name: sewage works, substations, bus garages, data centres and similar. Others without a clear name will be missed.
+- Many buildings have no name, so they are called after the nearest road.
+- Postcodes are the nearest one, so they can differ from the postal address.
+
+**Score:** people within 10 km 80%, size 20%. There is no open price for each building, so I left price out and kept the balance between the other two (60 to 15 is the same as 80 to 20).
+- This means that central areas score higher here than in the private version, because nothing balances them for being expensive.
+- Size is the ground the building covers, not its floor area.
+
+**Deals:** the 37 deals are facts from five published documents, and each one links to its source. Their positions had to be found again, because the private ones came from the VOA list. Now each deal is placed at its road or estate in OpenStreetMap. The names are in `open_data/deals.csv`, matched by Claude.
+
+**A plain web page instead of Streamlit:** nothing needs calculating while someone uses the map, so two data files and one page are enough. GitHub Pages hosts it for free, it opens quickly and it never goes to sleep, which free Streamlit apps do. `app.py` stays as the private map.
+
+**Licence:** MIT for the code, so anyone can use it. The data keeps its own licences.
+
+**Not settled:** this file and the README still include summary results from the VOA list, such as averages. They contain no VOA records, but the terms don't say clearly if summaries are allowed.

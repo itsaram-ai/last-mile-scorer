@@ -7,3 +7,6 @@ streamlit
 pydeck
 pytest
 pyproj
+scipy
+pyarrow
+shapely
