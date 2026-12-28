@@ -75,3 +75,11 @@
 - 455 Sunleigh Road is stored with no size, because the document's two sizes disagree and I can't tell which is right.
 - To check: CBRE gives Unit 2 Origin and Unit 2 Metropolitan Park the same size (36,015 sq ft) and month. One may be a copying error in the report. Both are kept.
 - Two Glenny sales have no month, so they can't be used in anything that depends on the date.
+
+## M4: Location
+
+**Population:** Census 2021 residents per postcode (Nomis table P001), placed on the map with OS Code-Point Open.
+- I first planned to use LSOA areas (about 1,500 people each), but ONS now asks for a login to download their centre points. Postcodes are free and more precise.
+- The census uses 2021 postcodes and the map file uses today's, so a very small share of people (under 0.1%) has no position and is left out.
+- Postcodes up to about 20 km outside London are kept, because a warehouse on the edge also serves people outside London.
+- Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.
