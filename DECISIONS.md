@@ -50,3 +50,12 @@
 - Known limitation: most rents are from 2017, with a few from 2024, so any rent analysis must account for the deal's year.
 - Only completed deals count. Asking rents and "under offer" deals are excluded.
 - The PDFs belong to their publishers, so they stay in `data/raw/` and out of git.
+
+**Extraction:** Claude (Sonnet, through Claude Code) reads the useful pages and returns a list of deals. Python then checks every deal.
+- Claude copies numbers as written, in sq ft. Python does the unit conversions, because language models can make arithmetic mistakes.
+- A pydantic model refuses deals that break the rules, e.g. a letting with no rent or a yield above 15%.
+- Each deal needs a quote that really appears in the document. This catches invented deals, but not wrong numbers, so accuracy is measured separately.
+- If a document's own sq ft and sq m disagree by more than 5%, the deal is kept but flagged for a person to check.
+- Claude gets no tools, so hidden instructions in a document can't make it do anything.
+
+**Accuracy test:** I label the correct deals on chosen pages by hand before seeing Claude's answers for them, then compare the two.
