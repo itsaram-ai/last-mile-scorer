@@ -2,7 +2,7 @@
 
 **Which London warehouses are best placed for deliveries to homes, and what have places nearby rented or sold for?**
 
-This project scores 13,518 London warehouses from 0 to 100, using public data. It also reads real property deals out of agents' PDFs with an LLM (Claude), and shows both on a map.
+This project scores 13,518 London warehouses from 0 to 100, using government data. It also reads real property deals out of agents' PDFs with an LLM (Claude), and shows both on a map.
 
 ```
 VOA warehouse list -> clean -> find positions --+
@@ -84,7 +84,7 @@ I built this with Claude as a coding partner. Claude wrote most of the code and 
 
 ## Data sources
 
-- Valuation Office Agency (VOA) 2026 rating list, used under its restricted licence.
+- Valuation Office Agency (VOA) 2026 rating list. It is not open data: its [terms](https://www.tax.service.gov.uk/view-my-valuation/terms-and-conditions) limit use to business rates purposes. No VOA records are in this repo.
 - Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026.
 - Postcode lookups by [postcodes.io](https://postcodes.io).
 - Deals from documents published by Savills, CBRE, Clay Street, Glenny and EG News.

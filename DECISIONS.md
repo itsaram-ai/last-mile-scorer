@@ -23,6 +23,8 @@
 
 **Source:** VOA 2026 summary valuations file (baseline, epoch 0005). Chosen over the list entries file because it includes floor area. The file is `*`-separated, has no header and mixes record types; I read only the `01` (property summary) lines, one line at a time.
 
+**Licence:** the VOA list is not open data. Its terms limit use to business rates purposes, and it can only be passed on for the same uses. So no VOA records go in git. Open question: ask the VOA whether a non-commercial project like this one, and publishing its summary results, is allowed.
+
 **Filters** (1,991,470 records → 14,000 sites):
 - London only: the 33 council codes 5030–5990 → 300,165
 - Industrial descriptions: warehouse, workshop, factory, distribution, store, storage depot
