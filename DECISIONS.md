@@ -183,3 +183,19 @@
 **Licence:** MIT for the code, so anyone can use it. The data keeps its own licences.
 
 **Not settled:** this file and the README still include summary results from the VOA list, such as averages. They contain no VOA records, but the terms don't say clearly if summaries are allowed.
+
+## M9: Making the public map useful
+
+**Who it is for:** the first version showed a score but didn't help anyone decide something. I rebuilt it around four jobs: finding a site for a van depot or a small bike base, checking an address, comparing boroughs, and comparing a few saved buildings.
+
+**The user sets the score:** a bike courier and a van fleet need different places, so people can choose 5, 10 or 20 km and change the balance between people and size. It starts at 10 km and 80/20, which gives the same scores as `src/open_map.py`. The page now calculates the score itself, because the settings can change.
+
+**Checking any place:** the page can't load 273,565 postcodes, so I added up the residents in squares of about 500 m. Around the buildings I tested, this was within 0.3% of the exact count for 10 km in a typical case, and 1.2% at worst. Within 5 km the worst case was 3.3%.
+
+**Distance to a main road:** measured in a straight line to the nearest motorway or trunk road, such as the A40. It is a filter and not part of the score, because I have no evidence for how much it should count.
+
+**The background map:** the page draws its own quiet map of boroughs, water and main roads, so the dots stand out, and shows OpenStreetMap's street map close up. Overture's borough outlines were too rough, so mine come from the postcodes: each spot belongs to the borough of its nearest postcode. They are close to the real borders but not exact.
+
+**The look:** based on British road signs, with green for main routes and yellow for the numbers that matter. The font is Overpass, which comes from American road signs and is free to use.
+
+**Outside services:** a typed postcode goes to postcodes.io to find its position. Saved buildings stay in the visitor's own browser.

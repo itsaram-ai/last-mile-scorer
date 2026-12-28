@@ -4,14 +4,25 @@
 
 **[Open the map](https://itsaram-ai.github.io/last-mile-scorer/)**
 
+[![The map, with a ranked list of buildings next to it](docs/preview.png)](https://itsaram-ai.github.io/last-mile-scorer/)
+
 The map scores 9,279 London warehouses and industrial buildings from 0 to 100, using only open data. It also shows 37 real property deals, which an LLM (Claude) read out of agents' PDFs.
+
+You can use it to:
+
+- **Find a site.** Choose how far your deliveries go, how much space you need and what matters more, and get a ranked list to download.
+- **Check a place.** Type a London postcode or click the map to see how many people live around it, and what was let or sold nearby.
+- **Compare boroughs** by people nearby, number of buildings or the ground they cover.
+- **Save buildings** and compare them side by side.
+
+It can't tell you if a building is available or what it costs today.
 
 ## Two versions
 
 | | Public version | Private version |
 |---|---|---|
 | Warehouses from | OpenStreetMap, through Overture Maps (open data) | Valuation Office Agency (VOA) list (not open data) |
-| Score | People nearby 80%, size 20% | People nearby 60%, price of the area 25%, size 15% |
+| Score | People nearby 80%, size 20%, and you can change the balance | People nearby 60%, price of the area 25%, size 15% |
 | Database | `data/open.db` | `data/scorer.db` |
 | Map | Web page in `docs/`, for everyone | `app.py`, only on my own computer |
 
@@ -50,6 +61,7 @@ Download two open files into `data/raw/census/`: residents per postcode, `pcd_p0
 ```
 python src/open_sites.py
 python src/open_map.py
+python src/open_basemap.py
 python -m http.server 8000 --directory docs
 ```
 

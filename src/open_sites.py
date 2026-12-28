@@ -70,26 +70,36 @@ TO_METRES = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)     
 
 # ---------- Download ----------
 
-def download(layer):
-    """Return one Overture layer for the box around London. Downloads it only the first time."""
+def fetch(layer, folder, columns, only=None):
+    """Return one Overture layer for the box around London. Downloads it only the first time.
+
+    `only` can hold an extra condition, to download fewer rows.
+    """
     path = DOWNLOAD_DIR / f"{layer}.parquet"
     if not path.exists():
-        folder, columns = LAYERS[layer]
         print(f"  downloading {layer} ...")
         cloud = fs.S3FileSystem(anonymous=True, region="us-west-2")
         # Every shape has a bounding box. We ask only for the shapes whose box touches ours.
         touches = ((pc.field("bbox", "xmin") < EAST) & (pc.field("bbox", "xmax") > WEST)
                    & (pc.field("bbox", "ymin") < NORTH) & (pc.field("bbox", "ymax") > SOUTH))
+        if only is not None:
+            touches = touches & only
         table = ds.dataset(f"{BUCKET}/{folder}", filesystem=cloud, format="parquet").to_table(columns, filter=touches)
         DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
         pq.write_table(table, path)
     rows = pd.read_parquet(path)
     rows["name"] = [names["primary"] if names else None for names in rows["names"]]
     rows["shape"] = shapely.from_wkb(rows["geometry"].values)
+    return rows.drop(columns=["names", "geometry"])
+
+
+def download(layer):
+    """Return one of the LAYERS, ready to use."""
+    rows = fetch(layer, *LAYERS[layer])
     if layer == "road":
         # This layer also has railways, rivers and footpaths. We only want named roads that vans can use.
         rows = rows[(rows["subtype"] == "road") & rows["name"].notna() & ~rows["class"].isin(NOT_A_ROAD)]
-    return rows.drop(columns=["names", "geometry"])
+    return rows
 
 
 def in_metres(shapes):

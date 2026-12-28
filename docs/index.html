@@ -3,83 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>London last-mile site scorer</title>
-<meta name="description" content="A map that scores London warehouses for home deliveries, built from open data.">
-<meta property="og:title" content="London last-mile site scorer">
-<meta property="og:description" content="A map that scores London warehouses for home deliveries, built from open data.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%231b64be'/></svg>">
+<title>Last-mile London: find a warehouse close to the people you deliver to</title>
+<meta name="description" content="Rank 9,279 London warehouses by how many people a van can reach, check any postcode, and compare boroughs. Free, and built from open data.">
+<meta property="og:title" content="Last-mile London">
+<meta property="og:description" content="Rank 9,279 London warehouses by how many people a van can reach, check any postcode, and compare boroughs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://itsaram-ai.github.io/last-mile-scorer/">
+<meta property="og:image" content="https://itsaram-ai.github.io/last-mile-scorer/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#004d36">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23004d36'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/><circle cx='16' cy='16' r='4' fill='%23ffd000'/></svg>">
+<link rel="preload" href="vendor/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>London last-mile site scorer</h1>
-  <p>Which London warehouses are best placed for deliveries to homes? Each dot is a warehouse or industrial building,
-     scored from 0 to 100. Built only from open data.
-     <a href="https://github.com/itsaram-ai/last-mile-scorer">Code and method on GitHub</a></p>
+<a class="skip" href="#panel">Skip to the tool</a>
+<header class="bar">
+  <h1>Last-mile London</h1>
+  <p>Find a warehouse close to the people you deliver to</p>
+  <nav aria-label="Page">
+    <a href="#uses">What it's for</a>
+    <a href="#method">How it works</a>
+    <a href="https://github.com/itsaram-ai/last-mile-scorer">Code</a>
+  </nav>
 </header>
 
-<form id="filters" aria-label="Filters">
-  <label>Borough <select id="borough"><option value="">All of London</option></select></label>
-  <label>Building <select id="kind"><option value="">Every kind</option></select></label>
-  <label>Minimum size <select id="size">
-    <option value="200">200 m²</option><option value="500">500 m²</option><option value="1000">1,000 m²</option>
-    <option value="2500">2,500 m²</option><option value="5000">5,000 m²</option></select></label>
-  <label>Minimum score <select id="score">
-    <option value="0">Any</option><option value="40">40</option><option value="60">60</option><option value="75">75</option></select></label>
-  <label class="check"><input type="checkbox" id="show-deals" checked> Show deals</label>
-  <output id="count" aria-live="polite">Loading…</output>
-</form>
+<div class="app">
+  <aside id="panel" aria-label="Tool">
+    <div class="tabs" role="tablist" aria-label="What do you want to do?">
+      <button role="tab" id="tab-find" aria-controls="view-find" aria-selected="true">Find sites</button>
+      <button role="tab" id="tab-place" aria-controls="view-place" aria-selected="false" tabindex="-1">Check a place</button>
+      <button role="tab" id="tab-boroughs" aria-controls="view-boroughs" aria-selected="false" tabindex="-1">Boroughs</button>
+      <button role="tab" id="tab-saved" aria-controls="view-saved" aria-selected="false" tabindex="-1">Saved <span id="saved-count">0</span></button>
+    </div>
 
-<div id="map" aria-label="Map of scored buildings and deals"></div>
-<ul id="legend" aria-label="Legend"></ul>
+    <fieldset class="range">
+      <legend>How far do your deliveries go?</legend>
+      <label><input type="radio" name="range" value="5"><span>5 km</span></label>
+      <label><input type="radio" name="range" value="10" checked><span>10 km</span></label>
+      <label><input type="radio" name="range" value="20"><span>20 km</span></label>
+    </fieldset>
+
+    <section id="view-find" class="view" role="tabpanel" aria-labelledby="tab-find">
+      <form id="filters">
+        <div class="weight">
+          <label for="weight">What matters more?</label>
+          <input type="range" id="weight" min="0" max="100" step="10" value="80">
+          <div class="ends" aria-hidden="true"><span>A big building</span><span>Many people nearby</span></div>
+          <output for="weight" id="weight-text">People 80%, size 20%</output>
+        </div>
+        <div class="fields">
+          <label>Borough <select id="borough"><option value="">All of London</option></select></label>
+          <label>Main road <select id="road">
+            <option value="">Any distance</option><option value="0.5">Within 0.5 km</option>
+            <option value="1">Within 1 km</option><option value="2">Within 2 km</option></select></label>
+          <label>Smallest size <select id="min-size">
+            <option value="200">200 m²</option><option value="500">500 m²</option><option value="1000">1,000 m²</option>
+            <option value="2500">2,500 m²</option><option value="5000">5,000 m²</option></select></label>
+          <label>Largest size <select id="max-size">
+            <option value="">No limit</option><option value="500">500 m²</option><option value="1000">1,000 m²</option>
+            <option value="2500">2,500 m²</option><option value="5000">5,000 m²</option></select></label>
+          <label class="wide">Building <select id="kind"><option value="">Every kind</option></select></label>
+        </div>
+      </form>
+      <div class="list-head">
+        <h2 id="count" aria-live="polite">Loading buildings…</h2>
+        <button type="button" class="text" id="download">Download list</button>
+      </div>
+      <ol id="results" class="results"></ol>
+      <button type="button" class="more" id="more" hidden>Show 25 more</button>
+    </section>
+
+    <section id="view-place" class="view" role="tabpanel" aria-labelledby="tab-place" hidden>
+      <form id="search">
+        <label for="postcode">London postcode</label>
+        <div><input id="postcode" autocomplete="postal-code" placeholder="E16 2BZ" maxlength="8" spellcheck="false" aria-describedby="search-note">
+          <button type="submit">Check</button></div>
+        <p id="search-note" class="note" aria-live="polite">Or click anywhere on the map.</p>
+      </form>
+      <div id="place"></div>
+    </section>
+
+    <section id="view-boroughs" class="view" role="tabpanel" aria-labelledby="tab-boroughs" hidden>
+      <label class="sort">Order by <select id="borough-sort">
+        <option value="people">People a typical building reaches</option>
+        <option value="count">Number of buildings</option>
+        <option value="area">Total ground covered</option></select></label>
+      <ol id="borough-list" class="boroughs"></ol>
+    </section>
+
+    <section id="view-saved" class="view" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      <div id="saved"></div>
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div id="map" role="region" aria-label="Map of London warehouses"></div>
+    <div class="key" id="key" aria-label="Map key"></div>
+  </div>
+</div>
 
 <main>
-  <section>
-    <h2>Best 20 for this choice</h2>
-    <p class="note">Select a row to see it on the map, with the deals nearby.</p>
-    <div class="scroll"><table>
-      <thead><tr><th class="num">Rank</th><th class="num">Score</th><th>Building</th><th>Nearest postcode</th><th>Borough</th>
-        <th class="num">Size, m²</th><th class="num">People within 10 km</th></tr></thead>
-      <tbody id="top"></tbody>
-    </table></div>
+  <section id="uses">
+    <div class="lead">
+      <h2>What it's good for</h2>
+      <p>The last mile is the trip from a warehouse to someone's door. It gets shorter when the warehouse is close to
+         a lot of homes, so this map puts a number on that.</p>
+    </div>
+    <div class="uses">
+      <article>
+        <h3>Choosing where to put a van depot</h3>
+        <p>For couriers, grocers and online shops. Set how far your vans go and how much space you need, and get a ranked
+           list of buildings to look into.</p>
+        <button type="button" data-use="depot">Show depots of 1,000 m² or more, near a main road</button>
+      </article>
+      <article>
+        <h3>Finding a small base for bikes or fast delivery</h3>
+        <p>When riders only go a few kilometres, a small unit in a crowded area beats a big shed further out.</p>
+        <button type="button" data-use="bikes">Show units up to 500 m², ranked by people within 5 km</button>
+      </article>
+      <article>
+        <h3>Checking an address before you view it</h3>
+        <p>For tenants and agents. Type a postcode to see how many people live around it, how that compares with other
+           sites, and what places nearby were let or sold for.</p>
+        <button type="button" data-use="place">Check a postcode</button>
+      </article>
+      <article>
+        <h3>Comparing boroughs</h3>
+        <p>For investors, planners and researchers. See which boroughs still have industrial buildings close to homes,
+           and how much ground those buildings cover.</p>
+        <button type="button" data-use="boroughs">Compare the 33 boroughs</button>
+      </article>
+    </div>
   </section>
 
-  <section>
-    <h2 id="nearby-title">Deals near a building</h2>
-    <p class="note" id="nearby-note">Select a dot on the map or a row in the table.</p>
-    <div class="scroll"><table id="nearby" hidden>
-      <thead><tr><th class="num">Distance</th><th>Address</th><th>Deal</th><th class="num">Size, m²</th><th>Date</th><th>Source</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </section>
-
-  <section>
-    <h2>How the score works</h2>
-    <p><strong>People nearby, 80%.</strong> Residents within 10 km in a straight line, from the 2021 Census. Buildings are put in order,
-       and the one with the most people nearby gets full marks.</p>
-    <p><strong>Size, 20%.</strong> The ground the building covers, from nothing at 200 m² to full marks at 5,000 m²,
-       because very small units can't handle many parcels.</p>
-    <h3>What to keep in mind</h3>
-    <ul>
-      <li>The weights are my judgement, not something the data proved.</li>
-      <li>There is no price in this score, so central areas do well even though they are expensive.</li>
-      <li>OpenStreetMap is made by volunteers. Some warehouses are missing, and buildings marked “On industrial land” may be something else.</li>
-      <li>Size is the footprint seen from above. It misses upper floors, and one building can hold several units.</li>
-      <li>The score knows nothing about road access, loading doors, condition or whether a building is available.</li>
-      <li>The deals come from five published documents. Most are from 2017, so they are not today's rents. Their dots mark the road or estate, not the exact unit.</li>
-    </ul>
+  <section id="method">
+    <div class="lead">
+      <h2>How it works</h2>
+      <p>Everything here comes from open data, and the <a href="https://github.com/itsaram-ai/last-mile-scorer">code is open too</a>.</p>
+    </div>
+    <div class="method">
+      <h3>People nearby</h3>
+      <p>Residents within 5, 10 or 20 km in a straight line, from the 2021 Census. The buildings are put in order,
+         and the one with the most people nearby gets full marks.</p>
+      <h3>Size</h3>
+      <p>The ground a building covers, from no marks at 200 m² to full marks at 5,000 m². Very small units can't handle many parcels.</p>
+      <h3>The score</h3>
+      <p>The two parts added together, out of 100. It starts at 80% people and 20% size. That is my judgement, not something
+         the data proved, so you can change it.</p>
+      <h3>What it can't tell you</h3>
+      <ul>
+        <li>Whether a building is available, what it costs today, or what condition it is in.</li>
+        <li>How long a drive takes. Distances are straight lines and ignore traffic and the Thames.</li>
+        <li>Whether every dot is a warehouse. OpenStreetMap is made by volunteers: some warehouses are missing, and buildings
+            marked “On industrial land” may be something else.</li>
+        <li>The full floor area. Size is the outline seen from above, so upper floors aren't counted, and one building can hold several units.</li>
+        <li>Today's rents. The 37 deals come from five published documents, and most are from 2017. Their markers show the road or estate, not the exact unit.</li>
+      </ul>
+    </div>
   </section>
 </main>
 
 <footer>
-  <p>Buildings and place names: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
+  <p>Buildings, roads and place names: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
      <a href="https://overturemaps.org">Overture Maps Foundation</a>, under the
      <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.
      Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026.
      Contains National Statistics data © Crown copyright and database right 2026, under the
      <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.
      Deals: facts from documents published by Savills, CBRE, Clay Street, Glenny and EG News, linked next to each deal.</p>
+  <p>A postcode you type is sent to <a href="https://postcodes.io">postcodes.io</a> to find its position. Saved buildings stay in your browser.</p>
 </footer>
 <script src="vendor/leaflet.js"></script>
 <script src="map.js"></script>

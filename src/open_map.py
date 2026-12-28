@@ -6,17 +6,23 @@ What it does:
   1. Counts the people living within 5, 10 and 20 km of each building (Census 2021).
   2. Scores each building from 0 to 100: people nearby 80%, size 20%.
   3. Finds the position of each deal in open_data/deals.csv from the name of its road or estate.
-  4. Writes docs/data/sites.json and docs/data/deals.json. The page in docs/ reads only these two files.
+  4. Measures how far each building is from a motorway or trunk road.
+  5. Adds up the residents in small squares, so the page can count the people around any point.
+  6. Writes sites.json, deals.json and people.json in docs/data/. The page in docs/ reads these files,
+     and basemap.json from src/open_basemap.py.
 It never opens data/scorer.db, where the licensed VOA data is.
 """
 import json
 import sqlite3
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import pyarrow.compute as pc
+import shapely
 
 from load_population import add_lat_lon, join_files, keep_london_area, read_positions, read_residents
-from open_sites import RELEASE
+from open_sites import RELEASE, fetch, in_metres
 from score_sites import add_part_scores, combine
 from site_features import features_for
 
@@ -29,13 +35,18 @@ OUTPUT_DIR = Path("docs/data")
 # The private score is people 60, price of the area 25, size 15. There is no open price for each building,
 # so price is left out, and people and size keep the same balance: 60 to 15 is the same as 80 to 20.
 WEIGHTS = {"people_score": 0.80, "size_score": 0.20}
+SQUARE_LAT, SQUARE_LON = 0.0045, 0.0072      # both are about 500 m in London
 
 
 # ---------- Score ----------
 
-def add_people(sites):
+def read_population():
+    """Return the residents and position of every postcode in and around London."""
+    return keep_london_area(add_lat_lon(join_files(read_residents(), read_positions())))
+
+
+def add_people(sites, population):
     """Add the people within 5, 10 and 20 km, and the distance to Charing Cross."""
-    population = keep_london_area(add_lat_lon(join_files(read_residents(), read_positions())))
     lats, lons, residents = (population[c].to_numpy() for c in ("lat", "lon", "Count"))
 
     # Buildings within about 100 m of each other share one calculation: it saves time,
@@ -54,6 +65,37 @@ def score(sites):
     sites["score"] = combine(sites, WEIGHTS).round(1)
     sites["rank"] = sites["score"].rank(ascending=False, method="first").astype(int)
     return sites.sort_values("rank")
+
+
+def main_roads():
+    """Return motorways, trunk roads (such as the A40 and A406) and primary roads."""
+    return fetch("main_road", "theme=transportation/type=segment/", ["names", "class", "geometry"],
+                 pc.field("class").isin(["motorway", "trunk", "primary"]))
+
+
+def add_main_road(sites):
+    """Add the straight-line distance in km to the nearest motorway or trunk road, such as the A40."""
+    roads = main_roads()
+    big = in_metres(roads.loc[roads["class"].isin(["motorway", "trunk"]), "shape"].values)
+    points = in_metres(shapely.points(sites["lon"], sites["lat"]))
+    _, metres = shapely.STRtree(big).query_nearest(points, return_distance=True, all_matches=False)
+    sites["main_road_km"] = (metres / 1000).round(2)
+
+
+def people_squares(population):
+    """Add up the residents in squares of about 500 m. Returns one long list: lat, lon, people, lat, lon, people...
+
+    Each square is placed at the average position of its residents. Positions are whole numbers
+    (degrees times 10,000) to keep the file small.
+    """
+    square = [np.floor(population["lat"] / SQUARE_LAT), np.floor(population["lon"] / SQUARE_LON)]
+    weighted = pd.DataFrame({"lat": population["lat"] * population["Count"],
+                             "lon": population["lon"] * population["Count"], "people": population["Count"]})
+    squares = weighted.groupby(square).sum()
+    squares = squares[squares["people"] > 0]
+    for column in ("lat", "lon"):
+        squares[column] = squares[column] / squares["people"] * 10_000
+    return squares.round().astype(int).to_numpy().ravel().tolist()
 
 
 # ---------- Deals ----------
@@ -87,16 +129,18 @@ def write_json(name, content):
     print(f"  {path.as_posix()}: {path.stat().st_size / 1024:,.0f} KB")
 
 
-def write_files(sites, deals):
-    """Write the two data files. Column names are written once, to keep the files small."""
+def write_files(sites, deals, squares):
+    """Write the data files. Column names are written once, to keep the files small."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    columns = ["rank", "score", "name", "kind", "postcode", "borough", "footprint_sqm", "pop_10km", "km_to_centre",
-               "lat", "lon"]
+    columns = ["rank", "score", "name", "kind", "postcode", "borough", "footprint_sqm", "pop_5km", "pop_10km", "pop_20km",
+               "km_to_centre", "main_road_km", "lat", "lon"]
     table = sites[columns].copy()
-    table[["footprint_sqm", "pop_10km"]] = table[["footprint_sqm", "pop_10km"]].round().astype(int)
+    whole = ["footprint_sqm", "pop_5km", "pop_10km", "pop_20km"]
+    table[whole] = table[whole].round().astype(int)
     table[["lat", "lon"]] = table[["lat", "lon"]].round(5)
     write_json("sites.json", {"release": RELEASE, "columns": columns, "rows": table.astype(object).values.tolist()})
     write_json("deals.json", json.loads(deals.to_json(orient="records")))
+    write_json("people.json", squares)
 
 
 def print_summary(sites):
@@ -118,11 +162,13 @@ def main():
     conn.close()
 
     print(f"Counting people near {len(sites):,} buildings (this takes a minute or two)")
-    add_people(sites)
+    population = read_population()
+    add_people(sites, population)
+    add_main_road(sites)
     sites = score(sites)
     deals = read_deals(places)
     print(f"Scored {len(sites):,} buildings and placed {len(deals)} deals")
-    write_files(sites, deals)
+    write_files(sites, deals, people_squares(population))
     print_summary(sites)
 
 

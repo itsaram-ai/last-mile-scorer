@@ -9,6 +9,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -16,8 +17,8 @@ import open_map
 import open_sites
 from geo import haversine_km
 
-SITE_COLUMNS = ["rank", "score", "name", "kind", "postcode", "borough", "footprint_sqm", "pop_10km", "km_to_centre",
-                "lat", "lon"]
+SITE_COLUMNS = ["rank", "score", "name", "kind", "postcode", "borough", "footprint_sqm", "pop_5km", "pop_10km", "pop_20km",
+                "km_to_centre", "main_road_km", "lat", "lon"]
 DEAL_COLUMNS = {"deal_type", "address", "size_sqm", "rent_gbp_sqm_pa", "price_gbp", "yield_pct", "quarter", "source",
                 "document", "url", "place_name", "place_type", "district", "precision", "lat", "lon"}
 
@@ -41,13 +42,14 @@ def test_public_files_have_only_the_columns_we_expect(sites, deals):
     assert all(set(deal) == DEAL_COLUMNS for deal in deals)
 
 
-def test_docs_folder_holds_only_the_page_and_its_two_data_files():
+def test_docs_folder_holds_only_the_page_and_its_data_files():
     files = {path.relative_to("docs").as_posix() for path in Path("docs").rglob("*") if path.is_file()}
-    assert files == {"index.html", "map.js", "style.css", "data/sites.json", "data/deals.json",
-                     "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet-LICENSE.txt"}
+    assert files == {"index.html", "map.js", "style.css", "preview.png", "data/sites.json", "data/deals.json",
+                     "data/people.json", "data/basemap.json", "vendor/leaflet.js", "vendor/leaflet.css",
+                     "vendor/leaflet-LICENSE.txt", "vendor/overpass.woff2", "vendor/overpass-LICENSE.txt"}
 
 
-@pytest.mark.parametrize("script", ["src/open_sites.py", "src/open_map.py"])
+@pytest.mark.parametrize("script", ["src/open_sites.py", "src/open_map.py", "src/open_basemap.py"])
 def test_open_scripts_never_use_the_private_files(script):
     code = ast.parse(Path(script).read_text(encoding="utf-8"))
     code.body = code.body[1:]                           # leave out the description at the top, which mentions them
@@ -91,6 +93,26 @@ def test_published_buildings_make_sense(sites):
     unsuitable = sites["name"].str.contains(open_sites.NOT_A_WAREHOUSE, case=False)
     near_road = sites["name"].str.startswith("Building near")        # a road can be called "Railway Approach"
     assert not (unsuitable & ~near_road).any()
+
+
+def test_people_squares_match_the_exact_counts(sites):
+    """The page counts people from 500 m squares. Around real buildings that must be close to the exact number."""
+    squares = np.array(json.loads(Path("docs/data/people.json").read_text(encoding="utf-8"))).reshape(-1, 3)
+    for site in sites.iloc[::400].itertuples():
+        distance = haversine_km(site.lat, site.lon, squares[:, 0] / 10_000, squares[:, 1] / 10_000)
+        assert squares[distance <= 10, 2].sum() == pytest.approx(site.pop_10km, rel=0.03)
+
+
+def test_people_squares_keep_everyone():
+    population = pd.DataFrame({"lat": [51.5000, 51.5001, 51.6], "lon": [-0.1, -0.1, 0.1], "Count": [10, 30, 5]})
+    squares = np.array(open_map.people_squares(population)).reshape(-1, 3)
+    assert sorted(squares[:, 2]) == [5, 40]
+
+
+def test_every_borough_has_an_outline(sites):
+    basemap = json.loads(Path("docs/data/basemap.json").read_text(encoding="utf-8"))
+    assert set(basemap) == {"boroughs", "water", "motorway", "trunk", "primary"}
+    assert set(basemap["boroughs"]) == set(sites["borough"])
 
 
 # ---------- The score ----------
