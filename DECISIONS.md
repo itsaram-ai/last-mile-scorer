@@ -96,3 +96,22 @@
 - The file stays out of git, because the postcodes come from the VOA list and its licence is restricted.
 - `deals.site_id` stays empty. A postcode is enough for location, and linking a deal to the wrong building would be worse than no link.
 - Limitation: all 25 lettings are in west and north-west London, so they can't show how rents change across the whole city.
+
+**Drive times:** postponed. They need an account with a routing service, and straight-line distance is enough for a first version. I'll add them later and check whether the ranking changes.
+
+## M5: Score and regression
+
+**The question:** do warehouses in better locations cost more to rent?
+
+**Which rents to use:** the regression uses the VOA's rateable value per m² for about 13,900 warehouses, not my 25 real lettings.
+- My lettings are all in four postcode districts in west and north-west London, and 21 of the 25 are from 2017. They can't show how rent changes between good and bad locations.
+- Rateable value is the government's estimate of a year's rent, used for business tax. It covers all of London, and every building is valued at the same date.
+- Known limitation: it is an estimate, not a rent someone agreed to pay. A result here shows what the VOA thinks location is worth, which may differ from the market.
+- The 25 real lettings are kept as a check: each one is compared with the typical VOA value nearby.
+
+**How the regression is set up:**
+- Only one location column is used at a time. People within 5, 10 and 20 km and distance to the centre almost move together (correlation 0.94 to 0.99, ignoring the sign), so in one model their effects can't be separated.
+- Size and building type are included, because large buildings and workshops have lower values per m² for reasons that aren't location.
+- Values are put on a log scale, so results read as percentages and a few very high values don't dominate.
+- Warehouses below £10 or above £500 per m² are left out as outliers (the same limits as the M2 checks).
+- Warehouses in one postcode are treated as a group when working out how certain the results are, because they share a position and are often valued together.
