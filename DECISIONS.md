@@ -89,3 +89,10 @@
 - Warehouses that share a postcode share the same position, so each of the 4,178 different locations is only calculated once.
 - Check: the City and inner boroughs have the most people within 10 km, and Havering, Bexley and Hillingdon are near the bottom, as expected.
 - Population alone favours central London, where space is small and expensive. The score in M5 has to balance that.
+
+**Where the deals are:** a table (`data/clean/deal_locations.csv`) gives each of the 37 deals a postcode, and `src/locate_deals.py` gives it the same location features as the warehouses.
+- The documents mostly give a street or estate name, so Claude looked each one up in the VOA list and checked some of them online. I have not checked them all myself.
+- Each position is marked as unit (that unit is in the VOA list), estate (right estate, unit not confirmed) or street (only the street is known).
+- The file stays out of git, because the postcodes come from the VOA list and its licence is restricted.
+- `deals.site_id` stays empty. A postcode is enough for location, and linking a deal to the wrong building would be worse than no link.
+- Limitation: all 25 lettings are in west and north-west London, so they can't show how rents change across the whole city.
