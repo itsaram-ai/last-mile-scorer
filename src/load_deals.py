@@ -114,7 +114,7 @@ def read_completed_deals():
 def to_row(document_id, deal):
     """Turn a Deal into the values for one row of the `deals` table."""
     # (1 line): set `rent` to the deal's rent per sq m for a letting, and to None for a sale.
-    rent = deal.rent_psf if deal.deal_type == "letting" else None
+    rent = deal.rent_gbp_sqm_pa if deal.deal_type == "letting" else None
     size = None if deal.size_warning else deal.size_sqm      # we can't tell which size is right, so store neither
     return (document_id, deal.deal_type, deal.address_text, deal.borough, size, rent, deal.price_gbp,
             deal.yield_pct, deal.tenant, deal.buyer, deal.deal_quarter, deal.source_quote)
