@@ -142,3 +142,15 @@
 - Limits are shown on the page: the weights are a judgement, most deals are from 2017, and VOA values aren't today's rents.
 
 **It stays on my computer.** The VOA list has a restricted licence, so I don't publish the page, and any screenshot I share must not show the warehouse table or addresses.
+
+## M7: Pipeline and tests
+
+**One command:** `python src/pipeline.py` runs all 12 scripts in order and stops at the first one that fails, so later steps never use half-finished data.
+- It first checks that the downloaded files are there, so a missing file is reported straight away instead of halfway through.
+- `--rebuild` renames the old database as a backup and builds a new one. This shows that the results come from the raw files and the code, not from something I changed by hand.
+- Slow or costly steps reuse their old results: postcode lookups come from the cache, and documents Claude has already read are not sent again.
+- One input can't be rebuilt from a download: the postcode of each deal, which was looked up once and saved in a file.
+
+**Tests:** 20 small checks with pytest, on the parts where a mistake would be easy to miss: distance, address cleaning, unit conversion, duplicate deals, the database rules, and the direction of the score (more people nearby must score higher, a more expensive area lower).
+- They use made-up data, so they run in seconds and need no downloads.
+- They check that the code does what I meant. They don't check that the score is a good idea.
